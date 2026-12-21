@@ -1,0 +1,36 @@
+\begin{table}[t]
+\centering\footnotesize
+\caption{Shading ablation on PVDAQ system 51 with simulated partial shading (static obstacle plus 1.5 or 4 transient events per day). nRMSE of the median forecast (\% of capacity), all test daylight slots and shaded slots, and miss rate of the one-sided CQR lower bound at $\alpha=0.05$ (\%), all and shaded. Means over five seeds.}
+\label{tab:shading}
+\begin{tabular}{rrlrrrr}
+\toprule
+Events/day & Lead & Forecaster & nRMSE & nRMSE shaded & miss & miss shaded\\
+\midrule
+1.5 & 5 min & Shading-blind & 6.96 & 7.25 & 4.8 & 6.4\\
+ &  & Shading-aware & 6.95 & 7.21 & 4.8 & 6.9\\
+ &  & Aware + Mondrian & 6.95 & 7.21 & 4.8 & 6.9\\
+ & 15 min & Shading-blind & 10.44 & 11.20 & 4.5 & 6.9\\
+ &  & Shading-aware & 10.44 & 11.19 & 4.5 & 7.1\\
+ &  & Aware + Mondrian & 10.44 & 11.19 & 4.5 & 7.0\\
+ & 30 min & Shading-blind & 12.49 & 13.34 & 4.6 & 6.7\\
+ &  & Shading-aware & 12.46 & 13.17 & 4.7 & 7.3\\
+ &  & Aware + Mondrian & 12.46 & 13.17 & 4.7 & 7.1\\
+ & 60 min & Shading-blind & 14.80 & 15.49 & 4.6 & 5.6\\
+ &  & Shading-aware & 14.73 & 15.27 & 4.7 & 6.3\\
+ &  & Aware + Mondrian & 14.73 & 15.27 & 4.7 & 5.9\\
+\midrule
+4 & 5 min & Shading-blind & 6.86 & 7.08 & 4.9 & 6.4\\
+ &  & Shading-aware & 6.86 & 7.07 & 4.7 & 6.8\\
+ &  & Aware + Mondrian & 6.86 & 7.07 & 4.7 & 6.6\\
+ & 15 min & Shading-blind & 10.50 & 11.19 & 4.7 & 6.8\\
+ &  & Shading-aware & 10.50 & 11.17 & 4.7 & 7.2\\
+ &  & Aware + Mondrian & 10.50 & 11.17 & 4.6 & 6.8\\
+ & 30 min & Shading-blind & 12.64 & 13.21 & 4.6 & 5.9\\
+ &  & Shading-aware & 12.60 & 13.11 & 4.6 & 6.3\\
+ &  & Aware + Mondrian & 12.60 & 13.11 & 4.7 & 6.2\\
+ & 60 min & Shading-blind & 14.84 & 14.98 & 4.6 & 4.9\\
+ &  & Shading-aware & 14.72 & 14.75 & 4.5 & 5.3\\
+ &  & Aware + Mondrian & 14.72 & 14.75 & 4.6 & 4.9\\
+\bottomrule
+\end{tabular}
+\end{table}

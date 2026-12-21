@@ -1,0 +1,38 @@
+\begin{table}[p]
+\centering\footnotesize
+\caption{Realised shortfall rate (share of test daylight slots in which the actual surplus fell below the bound, \%) and share of batch energy supplied by PV (\%) at a 5-min commitment lead. Means over two PV sites and five seeds; June--December 2016.}
+\label{tab:main}
+\begin{tabular}{llrrrrrr}
+\toprule
+ & & \multicolumn{2}{c}{$\alpha=0.01$} & \multicolumn{2}{c}{$\alpha=0.05$} & \multicolumn{2}{c}{$\alpha=0.10$}\\
+Trace & Method & short.\,\% & PV\,\% & short.\,\% & PV\,\% & short.\,\% & PV\,\%\\
+\midrule
+Google 2019 & Median & 52.6 & 53.9 & 52.6 & 53.9 & 52.6 & 53.9\\
+ & PV-only conformal & 1.2 & 39.1 & 10.9 & 47.5 & 19.3 & 48.3\\
+ & Separate (union) & 0.4 & 29.5 & 1.7 & 41.6 & 3.4 & 45.0\\
+ & Joint & 1.1 & 36.8 & 4.6 & 44.0 & 8.9 & 47.3\\
+ & Joint (RSS of parts) & 1.1 & 38.5 & 4.8 & 44.6 & 9.4 & 47.8\\
+ & Joint + ACI & 1.0 & 36.3 & 5.0 & 44.4 & 10.0 & 47.9\\
+ & Joint + tracking & 1.0 & 36.5 & 5.0 & 44.4 & 10.0 & 47.6\\
+ & Oracle & 0.0 & 58.3 & 0.0 & 58.3 & 0.0 & 58.3\\
+\midrule
+Google 2011 & Median & 53.6 & 55.3 & 53.6 & 55.3 & 53.6 & 55.3\\
+ & PV-only conformal & 1.3 & 43.4 & 10.9 & 49.9 & 19.2 & 50.6\\
+ & Separate (union) & 0.4 & 35.6 & 1.8 & 45.2 & 3.2 & 47.8\\
+ & Joint & 1.1 & 40.7 & 5.0 & 47.2 & 9.5 & 50.1\\
+ & Joint (RSS of parts) & 1.3 & 42.0 & 5.2 & 47.7 & 9.7 & 50.2\\
+ & Joint + ACI & 1.0 & 39.6 & 5.0 & 47.2 & 10.0 & 50.3\\
+ & Joint + tracking & 1.0 & 40.0 & 5.0 & 46.8 & 10.0 & 49.9\\
+ & Oracle & 0.0 & 58.8 & 0.0 & 58.8 & 0.0 & 58.8\\
+\midrule
+Alibaba 2018 & Median & 54.0 & 46.0 & 54.0 & 46.0 & 54.0 & 46.0\\
+ & PV-only conformal & 1.1 & 27.5 & 5.2 & 37.4 & 11.9 & 38.9\\
+ & Separate (union) & 0.6 & 22.0 & 2.3 & 33.0 & 4.2 & 36.8\\
+ & Joint & 1.1 & 30.3 & 4.8 & 36.5 & 9.3 & 39.8\\
+ & Joint (RSS of parts) & 1.3 & 30.4 & 4.9 & 36.4 & 9.2 & 39.6\\
+ & Joint + ACI & 1.0 & 29.3 & 5.0 & 37.0 & 9.9 & 40.1\\
+ & Joint + tracking & 1.0 & 29.8 & 5.0 & 37.3 & 10.0 & 40.0\\
+ & Oracle & 0.0 & 50.1 & 0.0 & 50.1 & 0.0 & 50.1\\
+\bottomrule
+\end{tabular}
+\end{table}

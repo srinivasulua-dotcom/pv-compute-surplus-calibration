@@ -14,6 +14,8 @@ Bounds compared (all at a 5-min commitment lead, h = 1 slot, unless stated):
                (union bound over the two parts);
 * joint      : one conformal lower bound on S itself, from a normalised joint score
                s = (S_med - S) / spread (calibrate the aggregate, not the parts);
+* joint_rss  : the aggregate built from the parts, as Paper 2's host margin:
+               s = (P_med - L_med - S) / sqrt(sP^2 + sL^2), one conformal quantile;
 * joint_aci  : joint, with adaptive conformal inference (online alpha_t);
 * joint_ctrl : joint, with a feedback controller (quantile tracking) on the
                normalised margin itself, rather than on alpha as ACI does.
@@ -96,7 +98,15 @@ def scores(p, Y):
         P=(p["P_lo"] - Y["P"]),                                    # CQR one-sided on PV
         L=(Y["L"] - p["L_hi"]),                                    # CQR one-sided on load
         S=(p["S_med"] - Y["S"]) / np.maximum(p["S_med"] - p["S_lo"], eps),   # normalised joint
+        R=(p["P_med"] - p["L_med"] - Y["S"]) / rss_spread(p),               # aggregate of the parts
     )
+
+
+def rss_spread(p, eps=25.0):
+    """Root-sum-square of the PV and load spreads (as the host margin in Paper 2)."""
+    sP = np.maximum(p["P_med"] - p["P_lo"], 0.0)
+    sL = np.maximum(p["L_hi"] - p["L_med"], 0.0)
+    return np.maximum(np.sqrt(sP ** 2 + sL ** 2), eps)
 
 
 def static_bounds(pc, Yc, pt, alpha):
@@ -106,8 +116,10 @@ def static_bounds(pc, Yc, pt, alpha):
     qP = conf_q(sc["P"], alpha); qP2 = conf_q(sc["P"], alpha / 2)
     qL2 = conf_q(sc["L"], alpha / 2)
     qS = conf_q(sc["S"], alpha)
+    qR = conf_q(sc["R"], alpha)
     spread = np.maximum(pt["S_med"] - pt["S_lo"], eps)
     return dict(
+        joint_rss=pt["P_med"] - pt["L_med"] - qR * rss_spread(pt),
         median=pt["S_med"],
         pv_only=(pt["P_lo"] - qP) - pt["L_med"],
         separate=(pt["P_lo"] - qP2) - (pt["L_hi"] + qL2),

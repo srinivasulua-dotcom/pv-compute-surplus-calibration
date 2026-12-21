@@ -1,0 +1,210 @@
+%% DRAFT for the scholar's review and revision. Not for submission as is.
+%% Target: Sustainable Computing: Informatics and Systems (Elsevier), elsarticle template.
+%% [SCHOLAR INPUT: confirm the target journal's current quartile and that the subscription route has no publication fee]
+%% Places that need the scholar's own input are marked [SCHOLAR INPUT: ...].
+\documentclass[preprint,12pt]{elsarticle}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\newtheorem{proposition}{Proposition}
+\journal{Sustainable Computing: Informatics and Systems}
+
+\begin{document}
+\begin{frontmatter}
+\title{Calibrating the surplus, not the supply: risk-controlled minute-level scheduling of deferrable compute on on-site photovoltaics}
+
+\author[lv]{Vijay Kumar Lakshetty\corref{cor1}}
+\ead{[SCHOLAR INPUT: corresponding e-mail]}
+\author[lv]{Javalkar Dinesh Kumar}
+\author[gc]{Manjeet Singh}
+\cortext[cor1]{Corresponding author}
+\address[lv]{Lingaya's Vidyapeeth, Faridabad, Haryana, India}
+\address[gc]{Government College Bhainswal Kalan, Sonipat, Haryana, India}
+%% [SCHOLAR INPUT: confirm the author list and order with the supervisors]
+
+\begin{abstract}
+Edge and small data-centre sites with on-site photovoltaics (PV) can shift deferrable batch work into periods of PV surplus, but at minute scale the surplus is uncertain on both sides: clouds move the supply, and the interactive load moves the demand. A scheduler that commits batch power against a forecast surplus needs a bound whose shortfall risk it can choose. Existing calibrated approaches bound renewable supply alone at an hourly resolution, or calibrate net load for battery dispatch. We calibrate the quantity the scheduler actually commits against: the surplus, PV minus interactive load, at a 5-min lead. A single split-conformal quantile of a normalised surplus score bounds the probability that the committed opportunistic power exceeds the realised surplus, and two online variants, adaptive conformal inference and quantile tracking on the margin, keep that rate on target under seasonal drift. We evaluate on a year of measured 1-min data from two PV arrays (NREL PVDAQ, 6.7\,kW and 1\,kW), with interactive load and job sizes from the Google 2011, Google 2019 and Alibaba 2018 cluster traces, five seeds and a June--December test period. Calibrating the PV alone, as in hourly data-centre work, exceeded a 5\% shortfall target by a factor of about two (10.9\% of slots on both Google traces), because it ignores load uncertainty; bounding PV and load separately with a union bound was valid but used only 1.7--2.3\% of the 5\% risk budget. The joint surplus bounds met the target (4.6--5.2\%), and the online variants held it month by month (4.8--5.1\%), with 1.6--4.3 percentage points more batch energy from PV than the separate bounds at the same target. Across risk levels, all calibrated bounds traced a similar risk--efficiency frontier, so the gain is in hitting the chosen risk, not in a better frontier. An ablation in which a 1-D CNN classifies partial shading from simulated I--V curves showed that the array's electrical shading state did not improve minute-level forecasts or their calibrated bounds on this data.
+\end{abstract}
+
+\begin{keyword}
+green computing \sep photovoltaics \sep carbon-aware scheduling \sep conformal prediction \sep uncertainty quantification \sep edge data centres
+\end{keyword}
+\end{frontmatter}
+
+\section{Introduction}
+\label{sec:intro}
+
+Shifting flexible computation to times and places where low-carbon energy is available is now an established way to cut the emissions of computing. At grid scale, Google shapes the daily capacity of its data centres to forecast grid carbon intensity~\cite{radovanovic2023carbon}, and temporal shifting of delay-tolerant jobs reduces emissions in simulation studies of cloud workloads~\cite{wiesner2021wait}. With on-site generation the opportunity is more direct: Parasol showed that a small data centre with its own solar panels can schedule deferrable work to follow PV production~\cite{goiri2013parasol}. On-site PV, however, is volatile at minute scale. Clouds cause ramps of tens of percent of capacity within minutes~\cite{antonanzas2016review}, and the interactive load that the site must always serve fluctuates at the same time scale. A scheduler that commits batch work against a forecast surplus will sometimes find that PV does not cover it, and the shortfall must then come from the grid, a battery or a generator, or be met by throttling.
+
+How often this happens should be a choice of the operator, not an accident of the forecaster. Conformal prediction~\cite{angelopoulos2023gentle} offers distribution-free bounds whose miss rate is controlled in finite samples, and it has been applied to PV power forecasts~\cite{renkema2024cp} and to net load in microgrids~\cite{jiang2026stepwise}. Closest to our setting, Yang et al.~\cite{yang2025cpcc} calibrate day-ahead PV forecasts with conformalized quantile regression and use the interval in a chance-constrained hourly schedule for a data centre, with the workload treated as known. Liu et al.~\cite{liu2027mpc} control a data centre with on-site PV at 1-min resolution through two-layer model predictive control on the Google 2019 trace, without a calibrated risk guarantee. Three gaps remain: (i) at minute scale the interactive load is uncertain too, and a bound on PV alone does not control the shortfall; (ii) bounding PV and load separately and combining them with a union bound is valid but conservative; and (iii) static calibration on one period drifts with the season.
+
+This paper calibrates the quantity that causes the shortfall. The scheduler commits opportunistic batch power up to a lower bound on the surplus $S = \mathrm{PV} - L$, so a shortfall occurs exactly when the realised surplus falls below that bound. We forecast the surplus directly with quantile models, form one normalised surplus score, and choose its conformal quantile so that the probability of a shortfall slot is at most $\alpha$. This is the same principle as in our earlier work on virtual-machine packing, where calibrating each host's aggregate usage rather than each VM's usage gave tighter, still valid margins~\cite{lakshetty2026host}. For drift, we run the same bound with adaptive conformal inference (ACI)~\cite{gibbs2021aci} and with quantile tracking on the margin, the proportional part of conformal PID control~\cite{angelopoulos2023pid}.
+
+The contributions are:
+\begin{enumerate}
+\item A joint calibration of the PV surplus for minute-level scheduling of deferrable compute, with a finite-sample bound on the share of slots in which committed opportunistic power is not covered by PV (Section~\ref{sec:method}), and online variants that hold that share on target as conditions drift.
+\item A reproducible evaluation on a year of measured 1-min data from two PV arrays and three public cluster traces, against a point forecast, PV-only conformal bounds, separate PV and load bounds with a union bound, and an oracle, at 5-min and 15-min commitment leads (Sections~\ref{sec:setup}--\ref{sec:results}).
+\item Two negative findings that we report in full: all calibrated bounds lie on a similar risk--efficiency frontier, so the benefit of the joint bound is that it meets the operator's chosen risk; and the array's electrical shading state, as classified from I--V curves, did not improve minute-level forecasts or their bounds.
+\end{enumerate}
+%% [SCHOLAR INPUT: one or two sentences linking this paper to the thesis, to the IJEEE PV paper (shading detection and reconfiguration) and to the VM packing paper]
+
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Renewable-aware and carbon-aware computing}
+Parasol and GreenSwitch~\cite{goiri2013parasol} schedule deferrable work in a small data centre powered by its own solar panels and batteries. Google's carbon-aware computing system shapes data-centre capacity day-ahead to forecast grid carbon intensity~\cite{radovanovic2023carbon}, and temporal shifting of delay-tolerant cloud jobs has been studied on real carbon-intensity data~\cite{wiesner2021wait}. These works operate on hourly or longer horizons and use point forecasts. Liu et al.~\cite{liu2027mpc} control a data centre with 50\,kWp of PV at 1-min resolution with two-layer model predictive control, using a linear PV model driven by measured irradiance and the Google 2019 trace; their controller has no calibrated risk guarantee on PV shortfall.
+
+\paragraph{Calibrated forecasts for energy decisions}
+Conformal prediction gives finite-sample, distribution-free coverage under exchangeability~\cite{angelopoulos2023gentle}; conformalized quantile regression (CQR) adapts interval width to the input~\cite{romano2019cqr}. It has been used to make probabilistic PV forecasts reliable~\cite{renkema2024cp}. Jiang et al.~\cite{jiang2026stepwise} calibrate multi-step net-load forecasts in a microgrid stepwise with CQR at 15-min resolution and use the calibrated upper bound for battery and grid-purchase planning. Yang et al.~\cite{yang2025cpcc} calibrate day-ahead hourly PV forecasts with CQR and use the interval as a robust uncertainty set in a chance-constrained schedule of data-centre jobs; the workload itself is not treated as uncertain. Under distribution shift, ACI adjusts the miss level online~\cite{gibbs2021aci}, and conformal PID control tracks the quantile directly~\cite{angelopoulos2023pid}. We combine these ingredients for a different decision: committing deferrable compute against the minute-level PV surplus, where both supply and demand are uncertain.
+
+\paragraph{Partial shading and PV forecasting}
+Partial shading can be detected from PV operating data, and Kappler et al.~\cite{kappler2024shading} used shading detection to correct day-ahead hourly PV forecasts, with large error reductions on shaded arrays. Our companion work classifies the shading state of an array from its I--V curve with a convolutional network~\cite{lakshetty2026pv}. Whether that electrical state helps minute-level forecasts for scheduling had not been tested; Section~\ref{sec:shading} reports that it did not on our data.
+
+\section{Problem and method}
+\label{sec:method}
+
+\subsection{Setting}
+A site has a PV array and a small compute cluster. Time is divided into 5-min slots $t$. In each slot the cluster draws an interactive load $L_t$ that cannot be deferred, and it may run deferrable batch jobs, each with an energy demand, a maximum power, a release slot and a deadline. The PV output $P_t$ is used first; any remaining demand is imported from the grid. Let $S_t = P_t - L_t$ be the surplus.
+
+At the start of slot $t$ the scheduler decides the batch power $b_t$. It has two parts. The \emph{forced} part $f_t$ is the least power that still lets every released job finish by its deadline when run at full power afterwards, in earliest-deadline-first order; it may import from the grid. The \emph{opportunistic} part runs work early, up to a lower bound $B_t$ on the surplus:
+\begin{equation}
+b_t = \min\bigl(c_t,\ \max(f_t,\ \max(B_t, 0))\bigr),
+\label{eq:policy}
+\end{equation}
+where $c_t$ is the cluster's batch power limit and the jobs' combined maximum power. The opportunistic power is planned to be covered by PV; we call a slot a \emph{shortfall slot} when the realised surplus falls below the bound, $S_t < B_t$, and \emph{unplanned import} the opportunistic energy that PV then did not cover. The operator chooses a target $\alpha$ for the share of shortfall slots. The question is how to form $B_t$, issued at the end of slot $t-1$ (a 5-min lead) or earlier.
+
+\subsection{Quantile forecasts}
+For lead $h$ (in slots) we fit gradient-boosted quantile regressors for the PV output (quantiles 0.1 and 0.5), the interactive load (0.5 and 0.9) and the surplus itself (0.1 and 0.5). All use the same features: recent PV and load (current slot, lags of 1--12 slots, the same slot one day and one week earlier), the PV clear-sky index and its recent variability, the clear-sky PV proxy now and at the target slot, the sun's elevation and azimuth at the target slot, the time of day and the day of week. The clear-sky proxy is the Ineichen clear-sky irradiance transposed to the array plane with pvlib~\cite{holmgren2018pvlib}, scaled by the array's median ratio of power to plane-of-array irradiance on clear periods.
+
+\subsection{Surplus bounds}
+Let $\hat P^{q}$, $\hat L^{q}$ and $\hat S^{q}$ denote the forecast quantiles, and let a calibration set of $n$ past slots be held out from training. We compare five ways of forming $B_t$.
+
+\emph{Median.} $B_t = \hat S^{0.5}_t$: no risk margin.
+
+\emph{PV-only conformal.} One-sided CQR on PV: with scores $r_i = \hat P^{0.1}_i - P_i$ and their conformal quantile $q^{P}_{\alpha}$, $B_t = \hat P^{0.1}_t - q^{P}_{\alpha} - \hat L^{0.5}_t$. This bounds the PV, as in hourly data-centre scheduling~\cite{yang2025cpcc}, but treats the load as known.
+
+\emph{Separate (union bound).} One-sided CQR on PV at $\alpha/2$ and on the load's upper quantile at $\alpha/2$: $B_t = (\hat P^{0.1}_t - q^{P}_{\alpha/2}) - (\hat L^{0.9}_t + q^{L}_{\alpha/2})$. By the union bound the shortfall rate is at most $\alpha$, but the two failures are counted as if they never coincided.
+
+\emph{Joint (ours).} A normalised surplus score
+\begin{equation}
+s_i = \frac{\hat S^{0.5}_i - S_i}{\max(\hat S^{0.5}_i - \hat S^{0.1}_i,\ \epsilon)}, \qquad
+B_t = \hat S^{0.5}_t - q_{\alpha}\,\max(\hat S^{0.5}_t - \hat S^{0.1}_t,\ \epsilon),
+\label{eq:joint}
+\end{equation}
+where $q_{\alpha}$ is the $\lceil (n+1)(1-\alpha) \rceil$-th smallest calibration score and $\epsilon = 25$\,W avoids division by a vanishing spread.
+
+\emph{Joint, root-sum-square of parts.} As a variant closer to our VM-packing margin~\cite{lakshetty2026host}, the surplus centre and spread are built from the parts: centre $\hat P^{0.5} - \hat L^{0.5}$ and spread $\sqrt{(\hat P^{0.5} - \hat P^{0.1})^2 + (\hat L^{0.9} - \hat L^{0.5})^2}$, with one conformal quantile of the resulting score.
+
+\begin{proposition}
+If the calibration slots and a test slot are exchangeable, the joint bound~\eqref{eq:joint} satisfies $\Pr(S_t < B_t) \le \alpha$, and so does the root-sum-square variant.
+\end{proposition}
+\begin{proof}
+$S_t < B_t$ holds if and only if the test score $s_t$ exceeds $q_{\alpha}$, because the spread is positive. By the standard split-conformal argument~\cite{angelopoulos2023gentle}, $\Pr(s_t > q_{\alpha}) \le \alpha$ for exchangeable scores. The same holds for any positive spread.
+\end{proof}
+
+Because the opportunistic power in~\eqref{eq:policy} is at most $\max(B_t, 0)$ beyond the forced power, a slot can have unplanned import only if it is a shortfall slot, so the guarantee bounds the share of slots with unplanned import from opportunistic work. The guarantee is marginal over daylight slots; it says nothing about which slots fail.
+
+\subsection{Online variants}
+Exchangeability fails across seasons: the sun's path, the weather regime and the load change between the calibration month and the test months. We therefore also run the joint bound online over the test period, revealing each slot's surplus after the slot.
+
+\emph{Joint + ACI.} The miss level $\alpha_t$ is updated as $\alpha_{t+1} = \alpha_t + \gamma(\alpha - e_t)$, with $e_t = \mathbb{1}[S_t < B_t]$ and $\gamma = 0.005$, and $B_t$ uses the conformal quantile of the calibration scores at level $\alpha_t$~\cite{gibbs2021aci}.
+
+\emph{Joint + tracking.} The margin multiplier itself is updated, $k_{t+1} = k_t + \eta\,(e_t - \alpha)$, starting from $k_0 = q_{\alpha}$, with $\eta = 0.2\max(|k_0|, 0.05)$, and $B_t = \hat S^{0.5}_t - k_t \cdot \mathrm{spread}_t$. This is quantile tracking, the proportional term of conformal PID control~\cite{angelopoulos2023pid}; it keeps the long-run shortfall rate within $O(1/T)$ of $\alpha$ over $T$ slots for any sequence of surpluses.
+
+\section{Experimental setup}
+\label{sec:setup}
+
+\paragraph{PV data}
+We use 1-min measurements from two arrays at NREL in Golden, Colorado, from the public PVDAQ dataset~\cite{pvdaq}: system 51 (x-Si, tilt 45$^\circ$, azimuth 158$^\circ$, 99.9th-percentile DC power 6.7\,kW) and system 4 (tilt 40$^\circ$, azimuth 180$^\circ$, 1.0\,kW), for the whole of 2016. DC power is averaged to 5-min slots; gaps of up to five minutes are interpolated. Golden has frequent afternoon convection, which makes minute-scale forecasting hard: the 5-min-ahead median forecast had a normalised RMSE of about 7\% of capacity (Section~\ref{sec:shading}).
+
+\paragraph{Interactive load and jobs}
+The interactive load comes from the Google 2011~\cite{reiss2011google}, Google 2019 (cell a)~\cite{tirmazi2020borg} and Alibaba 2018~\cite{alibaba2018} cluster traces, at 5-min resolution as prepared for~\cite{lakshetty2026host}. Each trace covers eight days. To build a year with realistic day-to-day variation, each simulated day takes one whole trace day at random and resamples the trace's instances with Poisson(1) weights; the aggregate CPU usage is scaled linearly to between 15\% and 45\% of the array's capacity. Batch jobs arrive in daylight as a Poisson process (12 per day), with energy proportional to instance sizes drawn from the same trace (mean 0.1\,kWh per kW of PV, capped at four times the mean), maximum power 15\% of PV capacity, and deadlines 2--10 hours after the earliest possible finish. The batch power limit is 40\% of PV capacity. All policies see the same jobs.
+%% [SCHOLAR INPUT: justify the load and job scaling for the intended deployment (e.g., an edge site in India) or adjust it]
+
+\paragraph{Protocol}
+Models are trained on January--April 2016, calibrated on May and tested on June--December, on daylight target slots (solar elevation above 5$^\circ$). We use targets $\alpha \in \{0.01, 0.05, 0.10\}$, commitment leads of 5 and 15 minutes, two sites, three traces and five seeds (the seed changes the load resampling, the jobs and the models' randomness): 30 runs per lead. The oracle uses the realised surplus as its bound.
+
+\paragraph{Metrics}
+The shortfall rate is the share of test daylight slots with $S_t < B_t$. The PV share of batch energy is one minus the extra grid import caused by batch work (import with batch work minus import without it) divided by the batch energy. We also report that extra import and its unplanned part per kW of PV capacity, and the number of jobs that missed their deadlines.
+
+\section{Results}
+\label{sec:results}
+
+\input{tables/main}
+
+\paragraph{Meeting the risk target}
+Table~\ref{tab:main} gives the realised shortfall rate and the PV share of batch energy at a 5-min lead. The median forecast falls short in more than half of daylight slots (52.6--54.0\%), as a median should. PV-only conformal bounds missed every target on the two Google traces, reaching 10.9\% of slots at $\alpha=0.05$ and about 19\% at $\alpha=0.10$, because the load forecast error is ignored; on the smoother Alibaba load they were close to the target (5.2\% at $\alpha=0.05$). The separate bounds were valid everywhere but conservative: at $\alpha=0.05$ they fell short in only 1.7--2.3\% of slots. The joint bound met the target within sampling error (4.6--5.0\% at $\alpha=0.05$, 8.9--9.5\% at $\alpha=0.10$), as did its root-sum-square variant (4.8--5.2\% and 9.2--9.7\%), and both online variants hit it almost exactly (5.0\%).
+
+At $\alpha=0.05$ the joint family supplied 1.6--4.3 percentage points more batch energy from PV than the separate bounds (44.0--44.6\% against 41.6\% on Google 2019; 46.8--47.7\% against 45.2\% on Google 2011; 36.4--37.3\% against 33.0\% on Alibaba). Table~\ref{tab:energy} expresses this as grid energy. Unplanned import was small for every calibrated bound (1.6--3.4\,kWh per kW of PV over seven months, against 13.8--16.2 for the median), and no policy caused more than an occasional missed deadline (at most 0.23 jobs per run on average).
+
+\input{tables/energy}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/fig_risk_efficiency.png}
+\caption{Realised shortfall rate (log scale) against the share of batch energy from PV, at targets $\alpha = 1, 5, 10\%$ (grey lines), for each cluster trace; means over two PV sites and five seeds, 5-min lead. The joint bounds sit on the targets; PV-only conformal overshoots them on the Google traces; the separate bounds sit well below them. All calibrated bounds lie close to one frontier.}
+\label{fig:frontier}
+\end{figure}
+
+\paragraph{The risk--efficiency frontier}
+Figure~\ref{fig:frontier} plots, for each bound, the realised shortfall rate against the PV share across the three targets. The calibrated bounds lie close to one frontier; where the separate bounds' points can be compared at similar realised risk, they are as efficient as the joint ones or slightly more (on Google 2019, separate at $\alpha=0.10$ fell short in 3.4\% of slots with 45.0\% PV share; the joint bound at $\alpha=0.05$ fell short in 4.6\% with 44.0\%). The gain of the joint bound is therefore not a better trade-off curve but that it spends the risk budget the operator chose, which the separate bounds waste and the PV-only bounds exceed. The root-sum-square variant, built from the PV and load forecasts as in~\cite{lakshetty2026host}, behaved like the direct surplus bound at a 5-min lead (44.6\% against 44.0\% PV share on Google 2019 at $\alpha=0.05$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.6\textwidth]{figs/fig_monthly_coverage.png}
+\caption{Monthly shortfall rate at $\alpha=0.05$ (dashed line), 5-min lead; means over two sites, three cluster traces and five seeds. The static joint bound drifts with the season; ACI and quantile tracking stay on target.}
+\label{fig:monthly}
+\end{figure}
+
+\paragraph{Seasonal drift}
+Figure~\ref{fig:monthly} shows the shortfall rate month by month. The static joint bound, calibrated on May, fell short in 3.5\% of slots in June and in 5.7\% in September; the guarantee is marginal and assumes exchangeability, which the season breaks. ACI and quantile tracking held every month between 4.8\% and 5.1\%. PV-only conformal bounds drifted upwards from 7.0\% in June to 10.6\% in December, and the separate bounds stayed between 1.1\% and 2.6\%.
+
+\paragraph{A longer commitment lead}
+With a 15-min lead (Table~\ref{tab:h3}, appendix) all bounds widen and the PV share drops by 7--10 percentage points, but the ranking is unchanged. PV-only bounds again exceeded the target on the Google traces (8.3--8.5\% at $\alpha=0.05$), the separate bounds again under-used it (1.7--2.4\%), and the joint bounds met it (4.5--5.2\%). At this lead the form of the joint bound mattered more. At $\alpha=0.05$ on Google 2019, the static surplus bound supplied 34.7\% of batch energy from PV, its root-sum-square variant 36.8\%, ACI 36.1\% and quantile tracking 38.0\%, all at 4.5--5.0\% shortfall; on Google 2011 the corresponding figures were 38.6\%, 40.3\%, 39.2\% and 40.2\%. Building the surplus bound from separate PV and load forecasts, and adapting it online, therefore paid off when the lead was longer and the forecasts weaker.
+
+\section{Does the array's shading state help?}
+\label{sec:shading}
+
+Our companion PV paper detects partial shading from the array's I--V curve~\cite{lakshetty2026pv}. A natural hypothesis is that this electrical state, available every few minutes from the inverter's I--V sweeps, should sharpen minute-level PV forecasts and so tighten the bounds above. We tested it.
+
+\paragraph{Shading model}
+We model system 51 as two parallel strings of twelve 60-cell modules, each module with three bypass-diode submodules, using the single-diode model in pvlib~\cite{holmgren2018pvlib}. A shaded submodule receives only the diffuse part of the plane-of-array irradiance. From a library of eleven shading patterns we tabulate the ratio of shaded to unshaded maximum power over the diffuse fraction and the irradiance, and multiply the measured power by that ratio. Two kinds of shading are laid over the measured year: a static obstacle that shades the array when the sun is in a fixed azimuth--elevation box (more submodules the lower the sun), and transient obstructions arriving as a Poisson process (1.5 or 4 events per daylight day) with lognormal durations (median 40 minutes). The diffuse fraction is estimated from the clear-sky index, so shading costs little under overcast sky. With 1.5 transient events per day, 14.5\% of daylight test slots were shaded and the annual energy loss was 3.3\%.
+
+\paragraph{Shading classifier}
+A 1-D convolutional network classifies a normalised I--V sweep (64 voltage points, current and its derivative) into the four loss classes none, light, moderate and severe (power loss below 2\%, 2--15\%, 15--40\%, above 40\%). Trained on 20{,}000 simulated sweeps with random pattern, irradiance, diffuse fraction, temperature and 1\% current noise, it reached 96.5\% accuracy and a macro F1 of 0.946 on 8{,}000 held-out sweeps. In the year-long simulation a sweep is taken every 5 minutes, and the observed class is drawn from the network's held-out confusion for the true class, pattern and irradiance.
+
+\paragraph{Result}
+The shading-aware forecaster adds the observed class, its persistence and the class one day earlier to the features of Section~\ref{sec:method}. Table~\ref{tab:shading} compares it with the shading-blind forecaster over five seeds. The nRMSE of the median forecast changed by at most 0.12 percentage points of capacity overall and by at most 0.24 points on shaded slots, at every lead from 5 to 60 minutes and at both shading rates. The calibrated lower bounds' overall miss rates were the same (4.5--4.9\% at $\alpha=0.05$). On shaded slots every forecaster under-covered slightly (4.9--7.3\%), and calibrating separately for each observed class (Mondrian conformal) did not remove this. The reasons are visible in the data: shading is already reflected in the measured power that both forecasters see, its static part recurs with the sun's position that both forecasters know, and minute-scale forecast error at this site is dominated by clouds. We therefore did not use the shading state in the scheduler. The result may differ at sites where shading is heavier or forecast error is smaller.
+%% [SCHOLAR INPUT: relate this to the IJEEE paper's reconfiguration, where the shading class drives an action rather than a forecast]
+
+\input{tables/shading}
+
+\section{Discussion and limitations}
+\label{sec:discussion}
+
+The scheduler's shortfall is an event on the surplus, so the surplus is what should be calibrated. Calibrating only the PV, as hourly schedules with a known workload do, is unsafe at minute scale whenever the interactive load moves; bounding PV and load separately is safe but wastes most of the chosen risk. A single bound on the surplus, kept on target online, delivers the risk the operator asked for. This mirrors what we found for VM packing~\cite{lakshetty2026host}, where the right object to calibrate was the host's aggregate usage. As there, the refinements we expected to matter mattered less: the risk--efficiency frontier was nearly the same for all calibrated bounds, and the online controller mattered more than the form of the score.
+
+\paragraph{Limitations}
+(i) The PV data come from two arrays at one site and one year; a site with different weather would change the forecast error and the absolute PV shares. (ii) The interactive load is a resampled 8-day cluster trace scaled to the array, not a measured co-located load, and batch jobs are synthetic with sizes from the trace. (iii) There is no battery; with storage, the shortfall would be absorbed and the relevant event would be a state-of-charge violation. (iv) The guarantee is marginal over daylight slots and assumes exchangeability; under drift the online variants control only the long-run rate. (v) Unplanned import is counted, not priced; a cost model for shortfalls (demand charges, generator fuel, service degradation) would turn the target $\alpha$ into an economic choice. (vi) The shading study is a simulation on measured power with a simplified array, a diffuse-fraction estimate from the clear-sky index and a classifier trained on simulated curves.
+%% [SCHOLAR INPUT: add the scholar's view of deployment, e.g. rural edge sites with weak grids where a shortfall is met by a diesel generator]
+
+\section{Conclusion}
+\label{sec:conclusion}
+We calibrated the on-site PV surplus that a minute-level scheduler commits deferrable compute against. On a year of measured 1-min PV data from two arrays and three cluster traces, a joint conformal bound on the surplus met the chosen shortfall risk, PV-only bounds exceeded it by a factor of about two when the interactive load varied, and separate bounds used less than half of it. Online variants held the target month by month. All calibrated bounds shared a similar risk--efficiency frontier, and the array's electrical shading state did not improve the forecasts. Code and per-run results are public.
+
+\section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
+During the preparation of this work the authors used Claude (Anthropic) to search and summarise the literature, write and run the experiment code, and draft parts of the manuscript. After using this tool, the authors reviewed, verified and edited the content as needed and take full responsibility for the content of the published article.
+%% [SCHOLAR INPUT: keep this statement accurate to how the work was finally done]
+
+\section*{Code and data availability}
+Code: [SCHOLAR INPUT: public repository link at submission]. Data: NREL PVDAQ systems 4 and 51 (public, via the OEDI data lake), Google cluster-data 2011 and 2019 and Alibaba cluster-trace-v2018 (public); the scripts in the repository download and prepare them.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{refs}
+
+\appendix
+\section{Results at a 15-min commitment lead}
+\input{tables/main_h3}
+
+\end{document}
