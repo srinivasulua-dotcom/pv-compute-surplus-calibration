@@ -23,9 +23,10 @@ from pvsc import netcal as NC  # noqa: E402
 from pvsc import sched as SC  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
-TRACES = {"google2019": "/home/user/data/google2019_5min.npz",
-          "google2011": "/home/user/data/google2011_5min.npz",
-          "alibaba": "/home/user/data/alibaba_5min.npz"}
+# 5-min cluster-trace arrays prepared with the Paper 2 repository (joint-conformal-vm-packing);
+# set TRACE_DIR to the folder that holds them.
+TRACE_DIR = os.environ.get("TRACE_DIR", os.path.join(ROOT, "data", "traces"))
+TRACES = {t: os.path.join(TRACE_DIR, f"{t}_5min.npz") for t in ("google2019", "google2011", "alibaba")}
 ALPHAS = (0.01, 0.05, 0.10)
 
 

@@ -18,6 +18,16 @@ forming that bound at a 5-min (and 15-min) lead:
 | `joint_ctrl` | joint, with quantile tracking on the margin |
 | `oracle` | the actual surplus |
 
+## Run on Google Colab
+
+Open `colab/run_paper3.ipynb` in Colab (File > Open notebook > GitHub, paste this repository's URL). Part A rebuilds every table and figure from the stored results; Part B refetches the NREL PVDAQ data and reruns the grid.
+
+## Install
+
+```bash
+pip install -r requirements.txt
+```
+
 ## Data
 
 * PV: NREL PVDAQ systems 51 (~6.7 kW) and 4 (~1 kW), Golden CO, 1-min, 2016,

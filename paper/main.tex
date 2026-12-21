@@ -1,7 +1,4 @@
-%% DRAFT for the scholar's review and revision. Not for submission as is.
 %% Target: Sustainable Computing: Informatics and Systems (Elsevier), elsarticle template.
-%% [SCHOLAR INPUT: confirm the target journal's current quartile and that the subscription route has no publication fee]
-%% Places that need the scholar's own input are marked [SCHOLAR INPUT: ...].
 \documentclass[preprint,12pt]{elsarticle}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
@@ -14,14 +11,15 @@
 \begin{frontmatter}
 \title{Calibrating the surplus, not the supply: risk-controlled minute-level scheduling of deferrable compute on on-site photovoltaics}
 
-\author[lv]{Vijay Kumar Lakshetty\corref{cor1}}
-\ead{[SCHOLAR INPUT: corresponding e-mail]}
+\author[lv,mr]{Vijay Kumar Lakshetty\corref{cor1}\fnref{orcid}}
+\ead{vijaylakshetty@yahoo.com}
+\fntext[orcid]{ORCID: 0009-0008-3734-9261}
 \author[lv]{Javalkar Dinesh Kumar}
 \author[gc]{Manjeet Singh}
 \cortext[cor1]{Corresponding author}
 \address[lv]{Lingaya's Vidyapeeth, Faridabad, Haryana, India}
+\address[mr]{Malla Reddy Engineering College for Women, Hyderabad, Telangana, India}
 \address[gc]{Government College Bhainswal Kalan, Sonipat, Haryana, India}
-%% [SCHOLAR INPUT: confirm the author list and order with the supervisors]
 
 \begin{abstract}
 Edge and small data-centre sites with on-site photovoltaics (PV) can shift deferrable batch work into periods of PV surplus, but at minute scale the surplus is uncertain on both sides: clouds move the supply, and the interactive load moves the demand. A scheduler that commits batch power against a forecast surplus needs a bound whose shortfall risk it can choose. Existing calibrated approaches bound renewable supply alone at an hourly resolution, or calibrate net load for battery dispatch. We calibrate the quantity the scheduler actually commits against: the surplus, PV minus interactive load, at a 5-min lead. A single split-conformal quantile of a normalised surplus score bounds the probability that the committed opportunistic power exceeds the realised surplus, and two online variants, adaptive conformal inference and quantile tracking on the margin, keep that rate on target under seasonal drift. We evaluate on a year of measured 1-min data from two PV arrays (NREL PVDAQ, 6.7\,kW and 1\,kW), with interactive load and job sizes from the Google 2011, Google 2019 and Alibaba 2018 cluster traces, five seeds and a June--December test period. Calibrating the PV alone, as in hourly data-centre work, exceeded a 5\% shortfall target by a factor of about two (10.9\% of slots on both Google traces), because it ignores load uncertainty; bounding PV and load separately with a union bound was valid but used only 1.7--2.3\% of the 5\% risk budget. The joint surplus bounds met the target (4.6--5.2\%), and the online variants held it month by month (4.8--5.1\%), with 1.6--4.3 percentage points more batch energy from PV than the separate bounds at the same target. Across risk levels, all calibrated bounds traced a similar risk--efficiency frontier, so the gain is in hitting the chosen risk, not in a better frontier. An ablation in which a 1-D CNN classifies partial shading from simulated I--V curves showed that the array's electrical shading state did not improve minute-level forecasts or their calibrated bounds on this data.
@@ -47,7 +45,7 @@ The contributions are:
 \item A reproducible evaluation on a year of measured 1-min data from two PV arrays and three public cluster traces, against a point forecast, PV-only conformal bounds, separate PV and load bounds with a union bound, and an oracle, at 5-min and 15-min commitment leads (Sections~\ref{sec:setup}--\ref{sec:results}).
 \item Two negative findings that we report in full: all calibrated bounds lie on a similar risk--efficiency frontier, so the benefit of the joint bound is that it meets the operator's chosen risk; and the array's electrical shading state, as classified from I--V curves, did not improve minute-level forecasts or their bounds.
 \end{enumerate}
-%% [SCHOLAR INPUT: one or two sentences linking this paper to the thesis, to the IJEEE PV paper (shading detection and reconfiguration) and to the VM packing paper]
+This paper completes a doctoral study on forecast-driven, risk-aware resource management for computing powered partly by on-site renewables. Our companion PV paper~\cite{lakshetty2026pv} detects partial shading from an array's I--V curves and reconfigures the array to reduce mismatch loss; our VM-packing paper~\cite{lakshetty2026host} calibrates host-level aggregates of uncertain cloud workloads. Here the two meet: the supply is the PV array's output and the demand is the cluster's load, and the calibration is again applied to their aggregate.
 
 \section{Related work}
 \label{sec:related}
@@ -120,7 +118,7 @@ We use 1-min measurements from two arrays at NREL in Golden, Colorado, from the 
 
 \paragraph{Interactive load and jobs}
 The interactive load comes from the Google 2011~\cite{reiss2011google}, Google 2019 (cell a)~\cite{tirmazi2020borg} and Alibaba 2018~\cite{alibaba2018} cluster traces, at 5-min resolution as prepared for~\cite{lakshetty2026host}. Each trace covers eight days. To build a year with realistic day-to-day variation, each simulated day takes one whole trace day at random and resamples the trace's instances with Poisson(1) weights; the aggregate CPU usage is scaled linearly to between 15\% and 45\% of the array's capacity. Batch jobs arrive in daylight as a Poisson process (12 per day), with energy proportional to instance sizes drawn from the same trace (mean 0.1\,kWh per kW of PV, capped at four times the mean), maximum power 15\% of PV capacity, and deadlines 2--10 hours after the earliest possible finish. The batch power limit is 40\% of PV capacity. All policies see the same jobs.
-%% [SCHOLAR INPUT: justify the load and job scaling for the intended deployment (e.g., an edge site in India) or adjust it]
+The scaling represents a small edge site whose PV array is sized above its base load, so that a surplus exists on most clear days and deferrable work can use it; results are reported per kW of PV so that they transfer to other array sizes with the same load-to-PV ratio.
 
 \paragraph{Protocol}
 Models are trained on January--April 2016, calibrated on May and tested on June--December, on daylight target slots (solar elevation above 5$^\circ$). We use targets $\alpha \in \{0.01, 0.05, 0.10\}$, commitment leads of 5 and 15 minutes, two sites, three traces and five seeds (the seed changes the load resampling, the jobs and the models' randomness): 30 runs per lead. The oracle uses the realised surplus as its bound.
@@ -169,14 +167,14 @@ With a 15-min lead (Table~\ref{tab:h3}, appendix) all bounds widen and the PV sh
 Our companion PV paper detects partial shading from the array's I--V curve~\cite{lakshetty2026pv}. A natural hypothesis is that this electrical state, available every few minutes from the inverter's I--V sweeps, should sharpen minute-level PV forecasts and so tighten the bounds above. We tested it.
 
 \paragraph{Shading model}
-We model system 51 as two parallel strings of twelve 60-cell modules, each module with three bypass-diode submodules, using the single-diode model in pvlib~\cite{holmgren2018pvlib}. A shaded submodule receives only the diffuse part of the plane-of-array irradiance. From a library of eleven shading patterns we tabulate the ratio of shaded to unshaded maximum power over the diffuse fraction and the irradiance, and multiply the measured power by that ratio. Two kinds of shading are laid over the measured year: a static obstacle that shades the array when the sun is in a fixed azimuth--elevation box (more submodules the lower the sun), and transient obstructions arriving as a Poisson process (1.5 or 4 events per daylight day) with lognormal durations (median 40 minutes). The diffuse fraction is estimated from the clear-sky index, so shading costs little under overcast sky. With 1.5 transient events per day, 14.5\% of daylight test slots were shaded and the annual energy loss was 3.3\%.
+We model system 51 as two parallel strings of twelve 60-cell modules, each module with three bypass-diode submodules, using the single-diode model in pvlib~\cite{holmgren2018pvlib}. A shaded submodule receives only the diffuse part of the plane-of-array irradiance. From a library of eleven shading patterns we tabulate the ratio of shaded to unshaded maximum power over the diffuse fraction and the irradiance, and multiply the measured power by that ratio. Two kinds of shading are laid over the measured year: a static obstacle that shades the array when the sun is in a fixed azimuth--elevation box (more submodules the lower the sun), and transient obstructions arriving as a Poisson process (1.5 or 4 events per daylight day) with lognormal durations (median 40 minutes). The diffuse fraction is estimated from the clear-sky index, so shading costs little under overcast sky. With 1.5 transient events per day, 19.3\% of daylight test slots were shaded at the issue or the target time and the annual energy loss was 3.4\%; with 4 events per day, 34.8\% and 6.9\% (means over five seeds).
 
 \paragraph{Shading classifier}
 A 1-D convolutional network classifies a normalised I--V sweep (64 voltage points, current and its derivative) into the four loss classes none, light, moderate and severe (power loss below 2\%, 2--15\%, 15--40\%, above 40\%). Trained on 20{,}000 simulated sweeps with random pattern, irradiance, diffuse fraction, temperature and 1\% current noise, it reached 96.5\% accuracy and a macro F1 of 0.946 on 8{,}000 held-out sweeps. In the year-long simulation a sweep is taken every 5 minutes, and the observed class is drawn from the network's held-out confusion for the true class, pattern and irradiance.
 
 \paragraph{Result}
 The shading-aware forecaster adds the observed class, its persistence and the class one day earlier to the features of Section~\ref{sec:method}. Table~\ref{tab:shading} compares it with the shading-blind forecaster over five seeds. The nRMSE of the median forecast changed by at most 0.12 percentage points of capacity overall and by at most 0.24 points on shaded slots, at every lead from 5 to 60 minutes and at both shading rates. The calibrated lower bounds' overall miss rates were the same (4.5--4.9\% at $\alpha=0.05$). On shaded slots every forecaster under-covered slightly (4.9--7.3\%), and calibrating separately for each observed class (Mondrian conformal) did not remove this. The reasons are visible in the data: shading is already reflected in the measured power that both forecasters see, its static part recurs with the sun's position that both forecasters know, and minute-scale forecast error at this site is dominated by clouds. We therefore did not use the shading state in the scheduler. The result may differ at sites where shading is heavier or forecast error is smaller.
-%% [SCHOLAR INPUT: relate this to the IJEEE paper's reconfiguration, where the shading class drives an action rather than a forecast]
+The shading state remains valuable where it drives an action rather than a forecast: in our companion work it selects the array configuration that reduces mismatch loss~\cite{lakshetty2026pv}, and the power that reconfiguration recovers then enters the surplus that this paper calibrates.
 
 \input{tables/shading}
 
@@ -187,7 +185,9 @@ The scheduler's shortfall is an event on the surplus, so the surplus is what sho
 
 \paragraph{Limitations}
 (i) The PV data come from two arrays at one site and one year; a site with different weather would change the forecast error and the absolute PV shares. (ii) The interactive load is a resampled 8-day cluster trace scaled to the array, not a measured co-located load, and batch jobs are synthetic with sizes from the trace. (iii) There is no battery; with storage, the shortfall would be absorbed and the relevant event would be a state-of-charge violation. (iv) The guarantee is marginal over daylight slots and assumes exchangeability; under drift the online variants control only the long-run rate. (v) Unplanned import is counted, not priced; a cost model for shortfalls (demand charges, generator fuel, service degradation) would turn the target $\alpha$ into an economic choice. (vi) The shading study is a simulation on measured power with a simplified array, a diffuse-fraction estimate from the clear-sky index and a classifier trained on simulated curves.
-%% [SCHOLAR INPUT: add the scholar's view of deployment, e.g. rural edge sites with weak grids where a shortfall is met by a diesel generator]
+
+\paragraph{Practical deployment}
+The bound needs only the site's own PV and load measurements and a clear-sky model, so it can run on the site controller next to the scheduler. It is most useful where a shortfall is costly: edge sites on weak or rationed grids, where uncovered demand is met by a battery or a diesel generator, or sites with an import limit. There the operator sets $\alpha$ from the cost of a shortfall slot, starts from the static conformal bound after one month of data, and switches to the online variant as the season changes.
 
 \section{Conclusion}
 \label{sec:conclusion}
@@ -195,10 +195,9 @@ We calibrated the on-site PV surplus that a minute-level scheduler commits defer
 
 \section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
 During the preparation of this work the authors used Claude (Anthropic) to search and summarise the literature, write and run the experiment code, and draft parts of the manuscript. After using this tool, the authors reviewed, verified and edited the content as needed and take full responsibility for the content of the published article.
-%% [SCHOLAR INPUT: keep this statement accurate to how the work was finally done]
 
 \section*{Code and data availability}
-Code: [SCHOLAR INPUT: public repository link at submission]. Data: NREL PVDAQ systems 4 and 51 (public, via the OEDI data lake), Google cluster-data 2011 and 2019 and Alibaba cluster-trace-v2018 (public); the scripts in the repository download and prepare them.
+Code, per-run results and figures: \url{https://github.com/srinivasulua-dotcom/pv-compute-surplus-calibration}. Data: NREL PVDAQ systems 4 and 51 (public, via the OEDI data lake), Google cluster-data 2011 and 2019 and Alibaba cluster-trace-v2018 (public); the scripts in the repository download and prepare them.
 
 \bibliographystyle{elsarticle-num}
 \bibliography{refs}

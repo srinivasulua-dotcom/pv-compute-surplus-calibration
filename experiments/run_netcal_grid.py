@@ -8,8 +8,8 @@ from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0, os.path.dirname(__file__))
 import run_netcal as RN  # noqa: E402
 
-SITES = (51, 4)
-TRACES = ("google2019", "google2011", "alibaba")
+SITES = tuple(int(x) for x in os.environ.get("SITES", "51,4").split(","))
+TRACES = tuple(os.environ.get("TRACES", "google2019,google2011,alibaba").split(","))
 
 
 def go(a):
