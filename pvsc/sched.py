@@ -24,6 +24,30 @@ import numpy as np
 DT = 5 / 60.0  # hours per slot
 
 
+def interactive_bootstrap(npz_path, n_days, peak_w, floor_w, seed=0):
+    """Year-long interactive load from an 8-day cluster trace.
+
+    Each simulated day takes one of the trace's whole days (midnight to midnight)
+    at random, with the trace's instances resampled (Poisson(1) weights), so days
+    differ in level and shape while keeping the trace's diurnal and 5-min
+    variability. The aggregate CPU is scaled linearly to [floor_w, peak_w] using
+    the 1st and 99th percentiles of the resampled year.
+    """
+    rng = np.random.default_rng(seed)
+    d = np.load(npz_path, allow_pickle=True)
+    Y = np.nan_to_num(d["Y"][:, :, 0].astype(np.float32))   # missing slots = no usage
+    n_inst, T = Y.shape
+    n_trace_days = T // 288
+    out = np.empty(n_days * 288)
+    for k in range(n_days):
+        j = rng.integers(n_trace_days)
+        w = rng.poisson(1.0, n_inst).astype(np.float32)
+        out[k * 288:(k + 1) * 288] = w @ Y[:, j * 288:(j + 1) * 288]
+    lo, hi = np.percentile(out, [1, 99])
+    out = np.clip((out - lo) / (hi - lo), 0, 1.05)
+    return floor_w + (peak_w - floor_w) * out
+
+
 def interactive_profile(npz_path, n_slots, peak_w, floor_w):
     d = np.load(npz_path, allow_pickle=True)
     cpu = d["Y"][:, :, 0].astype(np.float64).sum(0)
@@ -36,7 +60,7 @@ def interactive_profile(npz_path, n_slots, peak_w, floor_w):
 def job_sizes(npz_path):
     """Per-instance CPU-slot totals (relative job size) from the Google 2019 trace."""
     d = np.load(npz_path, allow_pickle=True)
-    s = d["Y"][:, :, 0].astype(np.float64).sum(1)
+    s = np.nansum(d["Y"][:, :, 0].astype(np.float64), 1)
     return s[s > 0] / np.median(s[s > 0])
 
 
@@ -56,8 +80,9 @@ def make_jobs(n_slots, day_mask_slots, rng, sizes, rate_per_day=12, mean_kwh=0.6
     return dict(rel=rel, e=e * 1000.0, p=p, dl=dl)  # energy in Wh
 
 
-def simulate(pv, L, jobs, bound, bmax_w=2400.0, slots=None):
-    """Run the scheduler. pv: actual PV (W) per slot; bound: PV bound used to commit (W) per slot."""
+def simulate(pv, L, jobs, sbound, bmax_w=2400.0, slots=None):
+    """Run the scheduler. pv, L: actual PV and interactive load (W) per slot;
+    sbound: the policy's lower bound on the surplus PV - L (W) used to commit."""
     n = len(pv)
     rem = jobs["e"].copy()
     rel, dl, pj = jobs["rel"], jobs["dl"], jobs["p"]
@@ -78,7 +103,7 @@ def simulate(pv, L, jobs, bound, bmax_w=2400.0, slots=None):
             need_now = cum - avail_after * min(bmax_w, pj[j] * (k + 1))
             forced[k] = max(0.0, need_now / DT)
         f = min(bmax_w, forced.max() if len(forced) else 0.0)
-        surplus = max(0.0, bound[t] - L[t])
+        surplus = max(0.0, sbound[t]) if np.isfinite(sbound[t]) else 0.0
         cap = min(bmax_w, pj[act].sum())
         bt = min(cap, max(f, surplus))
         # allocate bt to jobs in EDF order
