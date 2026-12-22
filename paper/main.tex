@@ -65,16 +65,17 @@ Partial shading can be detected from PV operating data, and Kappler et al.~\cite
 
 \section{Problem and method}
 \label{sec:method}
+This section defines the scheduling problem and the surplus bounds. Figure~\ref{fig:arch} shows how the parts fit together. Offline, quantile forecasts of PV, load and surplus are fitted on past data, and a conformal quantile of a normalised surplus score is taken on a calibration month; this gives a lower bound on the surplus with a chosen shortfall probability (Sections~\ref{sec:forecasts} and~\ref{sec:bounds}). Online, in every 5-min slot, the scheduler runs the batch power needed to meet deadlines plus opportunistic power up to the bound, PV supplies the cluster first, and the realised surplus is fed back to the online variants that keep the shortfall rate on target (Section~\ref{sec:online}). Section~\ref{sec:battery} adds a battery buffer and a price on shortfalls.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figs/fig_architecture.png}
-\caption{Architecture of the calibrated surplus scheduler. Top: quantile forecasts of PV, load and surplus $S=\mathrm{PV}-L$ give a normalised surplus score, whose conformal quantile on the calibration month yields a lower bound $B_t$ with $\Pr(S_t<B_t)\le\alpha$; online variants adjust it as each slot's surplus is revealed. Bottom: every 5-min slot the scheduler runs the power forced by deadlines (earliest deadline first) plus opportunistic batch power up to $B_t$; PV is used first, then an optional battery and the grid, and a shortfall occurs when $S_t<B_t$.}
+\caption{Architecture of the calibrated surplus scheduler. Top: site data (1) feed quantile forecasts of PV, load and surplus $S=\mathrm{PV}-L$ (2); the normalised surplus score on the calibration month (3) gives a lower bound $B_t$ with $\Pr(S_t<B_t)\le\alpha$ (4), which the online variants (5) adjust after each slot. Bottom: in every 5-min slot the scheduler (7) runs the power that the batch jobs' deadlines force, in earliest-deadline-first order, plus opportunistic power up to $B_t$ (6, 7); the cluster draws the interactive and batch load (8), supplied by PV first, then an optional battery, then the grid (9). A shortfall occurs when $S_t<B_t$ (10), and the realised surplus is fed back to the online variants.}
 \label{fig:arch}
 \end{figure*}
 
 \subsection{Setting}
-Figure~\ref{fig:arch} gives an overview of the method. A site has a PV array and a small compute cluster. Time is divided into 5-min slots $t$. In each slot the cluster draws an interactive load $L_t$ that cannot be deferred, and it may run deferrable batch jobs, each with an energy demand, a maximum power, a release slot and a deadline. The PV output $P_t$ is used first; any remaining demand is imported from the grid. Let $S_t = P_t - L_t$ be the surplus.
+A site has a PV array and a small compute cluster. Time is divided into 5-min slots $t$. In each slot the cluster draws an interactive load $L_t$ that cannot be deferred, and it may run deferrable batch jobs, each with an energy demand, a maximum power, a release slot and a deadline. The PV output $P_t$ is used first; any remaining demand is imported from the grid. Let $S_t = P_t - L_t$ be the surplus.
 
 At the start of slot $t$ the scheduler decides the batch power $b_t$. It has two parts. The \emph{forced} part $f_t$ is the least power that still lets every released job finish by its deadline when run at full power afterwards, in earliest-deadline-first order; it may import from the grid. The \emph{opportunistic} part runs work early, up to a lower bound $B_t$ on the surplus:
 \begin{equation}
@@ -84,9 +85,11 @@ b_t = \min\bigl(c_t,\ \max(f_t,\ \max(B_t, 0))\bigr),
 where $c_t$ is the cluster's batch power limit and the jobs' combined maximum power. The opportunistic power is planned to be covered by PV; we call a slot a \emph{shortfall slot} when the realised surplus falls below the bound, $S_t < B_t$, and \emph{unplanned import} the opportunistic energy that PV then did not cover. The operator chooses a target $\alpha$ for the share of shortfall slots. The question is how to form $B_t$, issued at the end of slot $t-1$ (a 5-min lead) or earlier.
 
 \subsection{Quantile forecasts}
+\label{sec:forecasts}
 For lead $h$ (in slots) we fit gradient-boosted quantile regressors for the PV output (quantiles 0.1 and 0.5), the interactive load (0.5 and 0.9) and the surplus itself (0.1 and 0.5). All use the same features: recent PV and load (current slot, lags of 1--12 slots, the same slot one day and one week earlier), the PV clear-sky index and its recent variability, the clear-sky PV proxy now and at the target slot, the sun's elevation and azimuth at the target slot, the time of day and the day of week. The clear-sky proxy is the Ineichen clear-sky irradiance transposed to the array plane with pvlib~\cite{holmgren2018pvlib}, scaled by the array's median ratio of power to plane-of-array irradiance on clear periods.
 
 \subsection{Surplus bounds}
+\label{sec:bounds}
 Let $\hat P^{q}$, $\hat L^{q}$ and $\hat S^{q}$ denote the forecast quantiles, and let a calibration set of $n$ past slots be held out from training. We compare five ways of forming $B_t$.
 
 \emph{Median.} $B_t = \hat S^{0.5}_t$: no risk margin.
@@ -115,6 +118,7 @@ $S_t < B_t$ holds if and only if the test score $s_t$ exceeds $q_{\alpha}$, beca
 Because the opportunistic power in~\eqref{eq:policy} is at most $\max(B_t, 0)$ beyond the forced power, a slot can have unplanned import only if it is a shortfall slot, so the guarantee bounds the share of slots with unplanned import from opportunistic work. The guarantee is marginal over daylight slots; it says nothing about which slots fail.
 
 \subsection{Online variants}
+\label{sec:online}
 Exchangeability fails across seasons: the sun's path, the weather regime and the load change between the calibration month and the test months. We therefore also run the joint bound online over the test period, revealing each slot's surplus after the slot.
 
 \emph{Joint + ACI.} The miss level $\alpha_t$ is updated as $\alpha_{t+1} = \alpha_t + \gamma(\alpha - e_t)$, with $e_t = \mathbb{1}[S_t < B_t]$ and $\gamma = 0.005$, and $B_t$ uses the conformal quantile of the calibration scores at level $\alpha_t$~\cite{gibbs2021aci}.
