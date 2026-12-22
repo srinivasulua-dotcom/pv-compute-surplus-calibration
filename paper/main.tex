@@ -53,6 +53,8 @@ This paper completes a doctoral study on forecast-driven, risk-aware resource ma
 
 \section{Related work}
 \label{sec:related}
+We review renewable-aware and carbon-aware computing, calibrated forecasts for energy decisions, and the use of partial shading in PV forecasting.
+
 
 \paragraph{Renewable-aware and carbon-aware computing}
 Parasol and GreenSwitch~\cite{goiri2013parasol} schedule deferrable work in a small data centre powered by its own solar panels and batteries. Google's carbon-aware computing system shapes data-centre capacity day-ahead to forecast grid carbon intensity~\cite{radovanovic2023carbon}, and temporal shifting of delay-tolerant cloud jobs has been studied on real carbon-intensity data~\cite{wiesner2021wait}. GreenSlot~\cite{goiri2011greenslot} and GreenHadoop~\cite{goiri2012greenhadoop} schedule batch and data-processing jobs against predicted on-site solar energy within their deadlines, and Ecovisor~\cite{souza2023ecovisor} exposes a virtual energy system, including solar supply and batteries, to applications so that they can adapt to it. These works operate on hourly or longer horizons and use point forecasts. The closest work on uncertainty is Cucumber~\cite{wiesner2022cucumber}, which admits delay-tolerant jobs only if a forecast of the free, renewable-powered capacity suffices to meet their deadlines; it forms that forecast from a chosen quantile of production minus the opposite quantile of consumption, and its authors note that the result has the ordinal meaning of a quantile but no guarantee on the actual probability. Our separate bound is the calibrated form of that construction, and the joint bound replaces it by a single calibrated quantile of the surplus. Liu et al.~\cite{liu2027mpc} control a data centre with 50\,kWp of PV at 1-min resolution with two-layer model predictive control, using a linear PV model driven by measured irradiance and the Google 2019 trace; their controller has no calibrated risk guarantee on PV shortfall.
@@ -138,6 +140,8 @@ both in kWh per kW of PV over the test period. The ratio $\rho$ stands for what 
 
 \section{Experimental setup}
 \label{sec:setup}
+This section describes the PV data, the interactive load and batch jobs, the evaluation protocol and the metrics.
+
 
 \paragraph{PV data}
 We use 1-min measurements from two arrays at NREL in Golden, Colorado, from the public PVDAQ dataset~\cite{pvdaq}: system 51 (x-Si, tilt 45$^\circ$, azimuth 158$^\circ$, 99.9th-percentile DC power 6.7\,kW) and system 4 (tilt 40$^\circ$, azimuth 180$^\circ$, 1.0\,kW), for the whole of 2016, and system 51 also for 2017 as a second test year. System 4 recorded near-zero DC power at full irradiance from 14 December 2016 until late 2017, an outage visible in the raw data; we keep its last 18 days of 2016 in the test period (its monthly shortfall rates in December were in line with the other months), and leave system 4 out of the 2017 comparison. DC power is averaged to 5-min slots; gaps of up to five minutes are interpolated. Golden has frequent afternoon convection, which makes minute-scale forecasting hard: the 5-min-ahead median forecast had a normalised RMSE of about 7\% of capacity (Section~\ref{sec:shading}).
@@ -154,6 +158,8 @@ The shortfall rate is the share of test daylight slots with $S_t < B_t$. The PV 
 
 \section{Results}
 \label{sec:results}
+We first report whether each bound met the risk target and how much batch energy it drew from PV (Table~\ref{tab:main}), then the risk--efficiency frontier and seasonal drift (Figs.~\ref{fig:frontier} and~\ref{fig:monthly}), the 15-min lead, the second test year, sensitivity, the battery buffer, the priced shortfall and run time. Unless stated otherwise, results are at a 5-min lead and are means over two PV sites, three cluster traces and five seeds, over June--December 2016.
+
 
 \input{tables/main}
 
@@ -259,6 +265,9 @@ Code, per-run results and figures: \url{https://github.com/srinivasulua-dotcom/p
 
 \appendix
 \section{Results at a 15-min commitment lead}
+\label{app:h3}
+Table~\ref{tab:h3} repeats Table~\ref{tab:main} with the bound issued 15 minutes ahead instead of 5. The same models and calibration procedure are used, refitted for the longer lead.
+
 \input{tables/main_h3}
 
 \end{document}
