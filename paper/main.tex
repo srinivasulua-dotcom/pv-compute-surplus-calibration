@@ -216,7 +216,7 @@ Table~\ref{tab:cost} prices unplanned import at $\rho$ times ordinary import, Eq
 \paragraph{Run time}
 On one CPU core, fitting the six quantile models took 15\,s per site and trace on four months of 5-min data. Computing a static bound took less than a microsecond per slot and an online bound about 51\,$\mu$s, and the scheduling step about 50\,$\mu$s per slot. The method adds nothing noticeable to a 5-min control loop.
 
-\section{Does the array's shading state help?}
+\section{Effect of PV shading state on forecasting}
 \label{sec:shading}
 
 Our companion PV paper detects partial shading from the array's I--V curve~\cite{lakshetty2026pv}. A natural hypothesis is that this electrical state, available every few minutes from the inverter's I--V sweeps, should sharpen minute-level PV forecasts and so tighten the bounds above. We tested it.
