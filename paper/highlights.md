@@ -2,6 +2,6 @@
 
 - Calibrates the PV surplus jointly, not PV and load separately
 - PV-only calibration misses the 5% shortfall target, reaching 10.9%
-- Joint bounds keep shortfall at 4.6-5.2% and use more PV than union bounds
-- Online quantile tracking holds 4.8-5.1% shortfall in every test month
-- Shading-aware forecasting gave no measurable gain in simulated shading tests
+- Joint bounds meet the target and use more PV than union bounds in every run
+- Online variants hold the target in every test month of two years
+- Cost-optimal risk falls from 20% to 1-2% as shortfalls get pricier

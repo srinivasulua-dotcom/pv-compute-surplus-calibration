@@ -53,6 +53,21 @@ python experiments/figures_netcal.py
 
 Split: train January-April, calibrate May, test June-December 2016.
 
+## Revised version: battery, priced shortfall, second year, sensitivity, significance
+
+```bash
+python experiments/fetch_pvdaq.py --system 51 --year 2017        # second test year (system 4 has no output in 2017)
+TRACE_DIR=<folder with *_5min.npz> experiments/run_extensions.sh  # results/v2 (alphas 0.01-0.2, battery columns),
+                                                                  # results/y2017, results/sens
+python experiments/analyse_extensions.py   # reproduction check, paired Wilcoxon/bootstrap tests, battery, cost, runtime
+python experiments/tables_extensions.py    # paper/tables/battery.tex, cost.tex, y2017.tex, sens.tex
+```
+
+The battery is passed under each schedule post hoc (`pvsc/sched.py: battery_metrics`). The cost of a run is
+`batch import + (rho - 1) * unplanned import`, in kWh per kW of PV, and the cost-optimal alpha is the one
+that minimises it over the five risk levels. Note: PVDAQ system 4 recorded near-zero DC power at full
+irradiance from 14 December 2016 to late 2017 (an outage in the raw data).
+
 ## Shading ablation
 
 `pvsc/shading.py`, `pvsc/events.py` and `pvsc/classify.py` add simulated partial

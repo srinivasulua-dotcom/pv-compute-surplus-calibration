@@ -30,6 +30,7 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 
 PER_DAY = 288
+EPS = 25.0  # spread floor (W) for the normalised scores
 
 
 def _lag(x, k):
@@ -93,7 +94,7 @@ def predict(m, X):
 
 def scores(p, Y):
     """Nonconformity scores (larger = actual below the bound) for each method's part."""
-    eps = 25.0
+    eps = EPS
     return dict(
         P=(p["P_lo"] - Y["P"]),                                    # CQR one-sided on PV
         L=(Y["L"] - p["L_hi"]),                                    # CQR one-sided on load
@@ -102,8 +103,8 @@ def scores(p, Y):
     )
 
 
-def rss_spread(p, eps=25.0):
-    """Root-sum-square of the PV and load spreads (as the host margin in Paper 2)."""
+def rss_spread(p, eps=None):
+    eps = EPS if eps is None else eps
     sP = np.maximum(p["P_med"] - p["P_lo"], 0.0)
     sL = np.maximum(p["L_hi"] - p["L_med"], 0.0)
     return np.maximum(np.sqrt(sP ** 2 + sL ** 2), eps)
@@ -112,7 +113,7 @@ def rss_spread(p, eps=25.0):
 def static_bounds(pc, Yc, pt, alpha):
     """Surplus lower bounds on the test set for the static methods."""
     sc = scores(pc, Yc)
-    eps = 25.0
+    eps = EPS
     qP = conf_q(sc["P"], alpha); qP2 = conf_q(sc["P"], alpha / 2)
     qL2 = conf_q(sc["L"], alpha / 2)
     qS = conf_q(sc["S"], alpha)
@@ -133,7 +134,7 @@ def online_bounds(pc, Yc, pt, St, alpha, gamma=0.005, lr=0.2):
     St: actual surplus on the test slots (revealed after each slot). Both start from
     the static calibration and update after every daylight slot.
     """
-    eps = 25.0
+    eps = EPS
     sc = np.sort(scores(pc, Yc)["S"])
     spread = np.maximum(pt["S_med"] - pt["S_lo"], eps)
     n = len(St)

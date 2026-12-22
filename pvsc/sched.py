@@ -135,3 +135,37 @@ def metrics(res, pv, L, jobs, slots):
                 shortfall_rate=float(np.mean(res["unpl"][s][opp_slots] > 1.0)) if opp_slots.any() else 0.0,
                 late_jobs=int(res["late"].sum()), n_jobs=len(jobs["e"]),
                 pv_self=float(res["pv_used"][s].sum() / max(pv[s].sum(), 1e-9)))
+
+
+def battery_metrics(res, pv, L, slots, cap_wh, p_w, eta=0.95):
+    """Pass a battery under the schedule: it charges from PV left over after interactive and batch
+    load and discharges to cover any deficit (power limit p_w, one-way efficiency sqrt(eta)).
+    The schedule itself is unchanged. Batch grid import is measured against the same battery
+    serving the interactive load alone; unplanned grid import is the unplanned part of each
+    slot's remaining deficit, pro rata."""
+    s = np.asarray(slots)
+    e1 = np.sqrt(eta)
+
+    def run(tot, unpl_in):
+        soc = 0.0
+        imp = np.zeros(len(s)); unpl = np.zeros(len(s))
+        for i, t in enumerate(s):
+            net = pv[t] - tot[t]
+            if net >= 0:
+                soc += min(net, p_w, (cap_wh - soc) / (e1 * DT)) * e1 * DT
+            else:
+                dis = min(-net, p_w, soc * e1 / DT)
+                soc -= dis / e1 * DT
+                imp[i] = -net - dis
+                if unpl_in is not None and unpl_in[t] > 0:
+                    unpl[i] = unpl_in[t] * imp[i] / (-net)
+        return imp, unpl
+
+    imp, unpl = run(L + res["b"], res["unpl"])
+    imp0, _ = run(L, None)
+    batch_e = res["b"][s].sum() * DT
+    opp = res["b"][s] > 0
+    return dict(batch_import_kwh=(imp.sum() - imp0.sum()) * DT / 1000,
+                unplanned_kwh=unpl.sum() * DT / 1000,
+                shortfall_rate=float(np.mean(unpl[opp] > 1.0)) if opp.any() else 0.0,
+                batch_kwh=batch_e / 1000)

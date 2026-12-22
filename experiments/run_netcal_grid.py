@@ -12,10 +12,16 @@ SITES = tuple(int(x) for x in os.environ.get("SITES", "51,4").split(","))
 TRACES = tuple(os.environ.get("TRACES", "google2019,google2011,alibaba").split(","))
 
 
+KW = dict(year=int(os.environ.get("YEAR", 2016)), eps=float(os.environ.get("EPS", 25.0)),
+          gamma=float(os.environ.get("GAMMA", 0.005)), lr=float(os.environ.get("LR", 0.2)),
+          load_frac=tuple(float(x) for x in os.environ.get("LOAD", "0.15,0.45").split(",")),
+          suffix=os.environ.get("SUFFIX", ""), out_dir=os.environ.get("OUT") or None)
+
+
 def go(a):
     s, t, k, h = a
     try:
-        RN.run(s, t, k, h)
+        RN.run(s, t, k, h, **KW)
         return a, "ok"
     except Exception as e:  # report and continue with the other configurations
         return a, repr(e)

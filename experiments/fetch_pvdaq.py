@@ -9,6 +9,8 @@ import io
 import os
 import time
 import urllib.request
+
+import pandas as pd
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
@@ -41,17 +43,8 @@ days = [date(a.year, 1, 1) + timedelta(i) for i in range((date(a.year + 1, 1, 1)
 with ThreadPoolExecutor(8) as ex:
     res = sorted(ex.map(get, days), key=lambda x: x[0])
 out = os.path.join(a.out, f"pvdaq_{a.system}_{a.year}.csv.gz")
-missing, header = 0, None
-with gzip.open(out, "wt") as f:
-    for day, txt in res:
-        if not txt:
-            missing += 1
-            continue
-        lines = txt.strip().split("\n")
-        if header is None:
-            header = lines[0]
-            f.write(header + "\n")
-        elif lines[0] != header:
-            print("header changed on", day)
-        f.write("\n".join(lines[1:]) + "\n")
+# daily files can change their column set during a year: align on column names
+frames = [pd.read_csv(io.StringIO(txt)) for _, txt in res if txt]
+missing = sum(1 for _, txt in res if not txt)
+pd.concat(frames, ignore_index=True, sort=False).to_csv(out, index=False, compression="gzip")
 print(f"system {a.system} {a.year}: {len(days) - missing} days, {missing} missing -> {out}")
