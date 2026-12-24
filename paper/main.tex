@@ -19,9 +19,9 @@
 \fntext[orcid]{ORCID: 0009-0008-3734-9261}
 \author[lv]{Javalkar Dinesh Kumar}
 \author[gc]{Manjeet Singh}
-\cortext[cor1]{Corresponding author. Postal address: \textbf{[FULL POSTAL ADDRESS TO BE CONFIRMED]}}
+\cortext[cor1]{Corresponding author. Postal address: Malla Reddy Engineering College for Women, Maisammaguda, Dhulapally, Post via Kompally, Secunderabad 500100, Telangana, India}
 \address[lv]{Lingaya's Vidyapeeth, Faridabad, Haryana, India}
-\address[mr]{Malla Reddy Engineering College for Women, Hyderabad, Telangana, India}
+\address[mr]{Malla Reddy Engineering College for Women, Secunderabad, Telangana, India}
 \address[gc]{Government College Bhainswal Kalan, Sonipat, Haryana, India}
 
 \begin{abstract}
@@ -219,7 +219,7 @@ On one CPU core, fitting the six quantile models took 15\,s per site and trace o
 \section{Effect of PV shading state on forecasting}
 \label{sec:shading}
 
-Partial shading changes the shape of an array's I--V curve, so its electrical state can be classified from the inverter's I--V sweeps every few minutes. A natural hypothesis is that this state should sharpen minute-level PV forecasts and so tighten the bounds above. We tested it.
+Partial shading changes the shape of an array's I--V curve, so its electrical state can be classified from the inverter's I--V sweeps every few minutes. A natural hypothesis is that this state should sharpen minute-level PV forecasts and so tighten the bounds above. We tested it. The shading classifier described below serves only as a tool for this test; we do not claim it as a contribution of this paper.
 
 \paragraph{Shading model}
 We model system 51 as two parallel strings of twelve 60-cell modules, each module with three bypass-diode submodules, using the single-diode model in pvlib~\cite{holmgren2018pvlib}. A shaded submodule receives only the diffuse part of the plane-of-array irradiance. From a library of eleven shading patterns we tabulate the ratio of shaded to unshaded maximum power over the diffuse fraction and the irradiance, and multiply the measured power by that ratio. Two kinds of shading are laid over the measured year: a static obstacle that shades the array when the sun is in a fixed azimuth--elevation box (more submodules the lower the sun), and transient obstructions arriving as a Poisson process (1.5 or 4 events per daylight day) with lognormal durations (median 40 minutes). The diffuse fraction is estimated from the clear-sky index, so shading costs little under overcast sky. With 1.5 transient events per day, 19.3\% of daylight test slots were shaded at the issue or the target time and the annual energy loss was 3.4\%; with 4 events per day, 34.8\% and 6.9\% (means over five seeds).
@@ -252,7 +252,7 @@ We calibrated the on-site PV surplus that a minute-level scheduler commits defer
 This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
 
 \section*{CRediT authorship contribution statement}
-\textbf{Vijay Kumar Lakshetty:} Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Visualization, Writing -- original draft, Writing -- review \& editing. \textbf{Javalkar Dinesh Kumar:} Supervision, Writing -- review \& editing. \textbf{Manjeet Singh:} Supervision, Writing -- review \& editing.
+\textbf{Vijay Kumar Lakshetty:} Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Visualization, Writing -- original draft, Writing -- review \& editing. \textbf{Javalkar Dinesh Kumar:} Supervision. \textbf{Manjeet Singh:} Supervision.
 
 \section*{Declaration of competing interest}
 The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
