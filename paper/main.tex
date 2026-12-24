@@ -49,7 +49,7 @@ The contributions are:
 \item An economic reading of the risk level: with a battery buffer and a price on unplanned import, we show when a calibrated margin pays off and which $\alpha$ minimises cost (Section~\ref{sec:battery}).
 \item Two negative findings that we report in full: all calibrated bounds lie on a similar risk--efficiency frontier, so the benefit of the joint bound is that it meets the operator's chosen risk; and the array's electrical shading state, as classified from I--V curves, did not improve minute-level forecasts or their bounds.
 \end{enumerate}
-This paper completes a doctoral study on forecast-driven, risk-aware resource management for computing powered partly by on-site renewables. Our companion PV paper~\cite{lakshetty2026pv} detects partial shading from an array's I--V curves and reconfigures the array to reduce mismatch loss; our VM-packing paper~\cite{lakshetty2026host} calibrates host-level aggregates of uncertain cloud workloads. Here the two meet: the supply is the PV array's output and the demand is the cluster's load, and the calibration is again applied to their aggregate.
+This paper completes a doctoral study on forecast-driven, risk-aware resource management for computing powered partly by on-site renewables. Our VM-packing paper~\cite{lakshetty2026host} calibrates host-level aggregates of uncertain cloud workloads. Here the supply is the PV array's output and the demand is the cluster's load, and the calibration is again applied to their aggregate.
 
 \section{Related work}
 \label{sec:related}
@@ -63,7 +63,7 @@ Parasol and GreenSwitch~\cite{goiri2013parasol} schedule deferrable work in a sm
 Conformal prediction gives finite-sample, distribution-free coverage under exchangeability~\cite{vovk2022alrw,angelopoulos2023gentle}; conformalized quantile regression (CQR) adapts interval width to the input~\cite{romano2019cqr}. Probabilistic forecasting of PV production and of electricity consumption is well reviewed~\cite{vandermeer2018review,hong2016gefcom}, and conformal prediction has been used to make probabilistic PV forecasts reliable~\cite{renkema2024cp}. Jiang et al.~\cite{jiang2026stepwise} calibrate multi-step net-load forecasts in a microgrid stepwise with CQR at 15-min resolution and use the calibrated upper bound for battery and grid-purchase planning. Yang et al.~\cite{yang2025cpcc} calibrate day-ahead hourly PV forecasts with CQR and use the interval as a robust uncertainty set in a chance-constrained schedule of data-centre jobs; the workload itself is not treated as uncertain. Under distribution shift, ACI adjusts the miss level online~\cite{gibbs2021aci}, and conformal PID control tracks the quantile directly~\cite{angelopoulos2023pid}. We combine these ingredients for a different decision: committing deferrable compute against the minute-level PV surplus, where both supply and demand are uncertain.
 
 \paragraph{Partial shading and PV forecasting}
-Partial shading can be detected from PV operating data, and Kappler et al.~\cite{kappler2024shading} used shading detection to correct day-ahead hourly PV forecasts, with large error reductions on shaded arrays. Our companion work classifies the shading state of an array from its I--V curve with a convolutional network~\cite{lakshetty2026pv}. Whether that electrical state helps minute-level forecasts for scheduling had not been tested; Section~\ref{sec:shading} reports that it did not on our data.
+Partial shading can be detected from PV operating data, and Kappler et al.~\cite{kappler2024shading} used shading detection to correct day-ahead hourly PV forecasts, with large error reductions on shaded arrays. The shading state can also be classified from an array's I--V curve, which inverters can sweep every few minutes. Whether that electrical state helps minute-level forecasts for scheduling had not been tested; Section~\ref{sec:shading} reports that it did not on our data.
 
 \section{Problem and method}
 \label{sec:method}
@@ -219,7 +219,7 @@ On one CPU core, fitting the six quantile models took 15\,s per site and trace o
 \section{Effect of PV shading state on forecasting}
 \label{sec:shading}
 
-Our companion PV paper detects partial shading from the array's I--V curve~\cite{lakshetty2026pv}. A natural hypothesis is that this electrical state, available every few minutes from the inverter's I--V sweeps, should sharpen minute-level PV forecasts and so tighten the bounds above. We tested it.
+Partial shading changes the shape of an array's I--V curve, so its electrical state can be classified from the inverter's I--V sweeps every few minutes. A natural hypothesis is that this state should sharpen minute-level PV forecasts and so tighten the bounds above. We tested it.
 
 \paragraph{Shading model}
 We model system 51 as two parallel strings of twelve 60-cell modules, each module with three bypass-diode submodules, using the single-diode model in pvlib~\cite{holmgren2018pvlib}. A shaded submodule receives only the diffuse part of the plane-of-array irradiance. From a library of eleven shading patterns we tabulate the ratio of shaded to unshaded maximum power over the diffuse fraction and the irradiance, and multiply the measured power by that ratio. Two kinds of shading are laid over the measured year: a static obstacle that shades the array when the sun is in a fixed azimuth--elevation box (more submodules the lower the sun), and transient obstructions arriving as a Poisson process (1.5 or 4 events per daylight day) with lognormal durations (median 40 minutes). The diffuse fraction is estimated from the clear-sky index, so shading costs little under overcast sky. With 1.5 transient events per day, 19.3\% of daylight test slots were shaded at the issue or the target time and the annual energy loss was 3.4\%; with 4 events per day, 34.8\% and 6.9\% (means over five seeds).
@@ -229,7 +229,7 @@ A 1-D convolutional network classifies a normalised I--V sweep (64 voltage point
 
 \paragraph{Result}
 The shading-aware forecaster adds the observed class, its persistence and the class one day earlier to the features of Section~\ref{sec:method}. Table~\ref{tab:shading} compares it with the shading-blind forecaster over five seeds. The nRMSE of the median forecast changed by at most 0.12 percentage points of capacity overall and by at most 0.24 points on shaded slots, at every lead from 5 to 60 minutes and at both shading rates. The calibrated lower bounds' overall miss rates were the same (4.5--4.9\% at $\alpha=0.05$). On shaded slots every forecaster under-covered slightly (4.9--7.3\%), and calibrating separately for each observed class (Mondrian conformal) did not remove this. The reasons are visible in the data: shading is already reflected in the measured power that both forecasters see, its static part recurs with the sun's position that both forecasters know, and minute-scale forecast error at this site is dominated by clouds. We therefore did not use the shading state in the scheduler. The result may differ at sites where shading is heavier or forecast error is smaller.
-The shading state remains valuable where it drives an action rather than a forecast: in our companion work it selects the array configuration that reduces mismatch loss~\cite{lakshetty2026pv}, and the power that reconfiguration recovers then enters the surplus that this paper calibrates.
+The shading state may remain valuable where it drives an action rather than a forecast, for example selecting an array configuration that reduces mismatch loss; the power such reconfiguration recovers would then enter the surplus that this paper calibrates.
 
 \input{tables/shading}
 
@@ -252,7 +252,7 @@ We calibrated the on-site PV surplus that a minute-level scheduler commits defer
 This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
 
 \section*{CRediT authorship contribution statement}
-\textbf{Vijay Kumar Lakshetty:} [ROLES TO BE COMPLETED BY THE AUTHORS]. \textbf{Javalkar Dinesh Kumar:} [ROLES TO BE COMPLETED BY THE AUTHORS]. \textbf{Manjeet Singh:} [ROLES TO BE COMPLETED BY THE AUTHORS].
+\textbf{Vijay Kumar Lakshetty:} Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Visualization, Writing -- original draft, Writing -- review \& editing. \textbf{Javalkar Dinesh Kumar:} Supervision, Writing -- review \& editing. \textbf{Manjeet Singh:} Supervision, Writing -- review \& editing.
 
 \section*{Declaration of competing interest}
 The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
